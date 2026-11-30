@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<title>RPG Easter Eggs 4 Jogadores</title>
+<style>
+  body {
+    background: #120e0c;
+    color: #f4ebd9;
+    font-family: Arial, sans-serif;
+    margin: 0;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .top-bar {
+    width: 960px;
+    max-width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #241b16;
+    border: 2px solid #8c5a2b;
+    border-radius: 8px;
+    padding: 8px 14px;
+    margin-bottom: 8px;
+    box-sizing: border-box;
+  }
+  .top-bar h1 {
+    font-size: 16px;
+    margin: 0;
+    color: #ffd166;
+  }
+  button {
+    background: #8c5a2b;
+    color: #fff;
+    border: 1px solid #ffd166;
+    padding: 6px 12px;
+    border-radius: 5px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .hud {
+    width: 960px;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .card {
+    background: #1d1612;
+    border: 2px solid #4a3525;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 12px;
+  }
+  canvas {
+    background: #2b231d;
+    border: 3px solid #8c5a2b;
+    border-radius: 8px;
+    max-width: 100%;
+    display: block;
+  }
+  .pads {
+    width: 960px;
+    max-width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .pad-box {
+    background: #1d1612;
+    border: 1px solid #4a3525;
+    border-radius: 6px;
+    padding: 6px;
+    text-align: center;
+  }
+  .pad-grid {
+    display: inline-grid;
+    grid-template-columns: repeat(3, 34px);
+    grid-template-rows: repeat(2, 34px);
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .pad-btn {
+    padding: 0;
+    font-size: 14px;
+    background: #3b2b1e;
+    border: 1px solid #8c5a2b;
+  }
+  .modal {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.8);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+  }
+  .modal-box {
+    background: #f5e6c8;
+    color: #2b1b0e;
+    border: 4px solid #6e4723;
+    border-radius: 10px;
+    padding: 20px;
+    max-width: 480px;
+    width: 90%;
+    text-align: center;
+  }
+  .opt-btn {
+    display: block;
+    width: 100%;
+    margin: 8px 0;
+    padding: 10px;
+    background: #3d2817;
+    color: #fff;
+    text-align: left;
+    font-size: 14px;
+  }
+  .editor-row {
+    text-align: left;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #b58d59;
+    padding-bottom: 8px;
+  }
+  .editor-row input, .editor-row select {
+    width: 100%;
+    margin: 3px 0;
+    padding: 4px;
+    box-sizing: border-box;
+  }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>🏰 Mansão dos Easter Eggs — Corrida RPG (4 Jogadores)</h1>
+  <div>
+    <button id="btnEdit">⚙️ Editar Perguntas</button>
+    <button id="btnReset">🔄 Reiniciar</button>
+  </div>
+</div>
+
+<div class="hud" id="hud"></div>
+
+<canvas id="game" width="960" height="500"></canvas>
+
+<div class="pads" id="pads"></div>
+
+<div class="modal" id="qModal">
+  <div class="modal-box">
+    <h2 id="qTitle">🥚 EASTER EGG ENCONTRADO!</h2>
+    <p id="qSub"></p>
+    <div id="qText" style="font-weight:bold; margin:12px 0; font-size:16px;"></div>
+    <div id="qOpts"></div>
+  </div>
+</div>
+
+<div class="modal" id="eModal">
+  <div class="modal-box" style="max-height:85vh; overflow-y:auto;">
+    <h2>📜 Editar Perguntas (1 por Sala)</h2>
+    <div id="eList"></div>
+    <button id="btnSaveQ">💾 Salvar e Reiniciar</button>
+    <button id="btnCloseE" style="background:#555;">Cancelar</button>
+  </div>
+</div>
+
+<div class="modal" id="vModal">
+  <div class="modal-box">
+    <h2>🏆 FIM DA CORRIDA RPG! 🏆</h2>
+    <div id="podium" style="margin:15px 0; font-size:16px; font-weight:bold;"></div>
+    <button id="btnPlayAgain">🔄 Jogar Novamente</button>
+  </div>
+</div>
+
+<script>
+var canvas = document.getElementById("game");
+var ctx = canvas.getContext("2d");
+
+var questions = [
+  { q: "Sala 1: Qual item ilumina masmorras escuras em um RPG?", opts: ["Tocha de Fogo", "Escudo de Ferro", "Botas de Couro", "Poção de Veneno"], ans: 0 },
+  { q: "Sala 2: Qual criatura guarda montanhas de ouro e cospe fogo?", opts: ["Goblin", "Dragão", "Slime", "Esqueleto"], ans: 1 },
+  { q: "Sala 3: Um baú tem 3 cadeados e você abre todos com 1 chave mestra. Quantos ficam trancados?", opts: ["2 cadeados", "1 cadeado", "0 cadeados", "3 cadeados"], ans: 2 },
+  { q: "Sala 4: Qual direção fica oposta ao Norte na bússola?", opts: ["Leste", "Oeste", "Sudeste", "Sul"], ans: 3 },
+  { q: "Sala 5: O que pesa mais: 1 kg de ouro ou 1 kg de penas de fênix?", opts: ["1 kg de ouro", "Pesam igual (1 kg)", "1 kg de penas", "Depende da mochila"], ans: 1 }
+];
+
+var rooms = [
+  {
+    name: "Salão de Entrada", floor: "#3b322b", carpet: "#7a1c1c",
+    walls: [{x:220,y:130,w:60,h:60},{x:680,y:130,w:60,h:60},{x:220,y:310,w:60,h:60},{x:680,y:310,w:60,h:60},{x:420,y:215,w:120,h:70}],
+    eggs: [{x:95,y:85,label:"Barril"},{x:825,y:85,label:"Armadura"},{x:95,y:385,label:"Vaso"},{x:825,y:385,label:"Estátua"}]
+  },
+  {
+    name: "Biblioteca Arcana", floor: "#2d231c", carpet: "#1d3557",
+    walls: [{x:160,y:110,w:150,h:40},{x:650,y:110,w:150,h:40},{x:160,y:340,w:150,h:40},{x:650,y:340,w:150,h:40},{x:450,y:220,w:60,h:60}],
+    eggs: [{x:210,y:65,label:"Grimório"},{x:700,y:65,label:"Globo"},{x:210,y:395,label:"Pergaminho"},{x:700,y:395,label:"Baú Falso"}]
+  },
+  {
+    name: "Arsenal Real", floor: "#2f3338", carpet: "#5c3a21",
+    walls: [{x:180,y:160,w:100,h:55},{x:680,y:160,w:100,h:55},{x:180,y:290,w:100,h:55},{x:680,y:290,w:100,h:55}],
+    eggs: [{x:75,y:230,label:"Escudo"},{x:845,y:230,label:"Espada"},{x:460,y:65,label:"Elmo"},{x:460,y:405,label:"Caixa"}]
+  },
+  {
+    name: "Cripta Subterrânea", floor: "#222926", carpet: "#2d4a3e",
+    walls: [{x:160,y:120,w:55,h:55},{x:360,y:120,w:55,h:55},{x:545,y:120,w:55,h:55},{x:745,y:120,w:55,h:55},{x:160,y:325,w:55,h:55},{x:360,y:325,w:55,h:55},{x:545,y:325,w:55,h:55},{x:745,y:325,w:55,h:55}],
+    eggs: [{x:85,y:85,label:"Urna"},{x:835,y:85,label:"Tocha"},{x:85,y:385,label:"Crânio"},{x:835,y:385,label:"Relíquia"}]
+  },
+  {
+    name: "Câmara do Trono", floor: "#38282e", carpet: "#8f1d2c",
+    walls: [{x:240,y:120,w:60,h:60},{x:660,y:120,w:60,h:60},{x:240,y:320,w:60,h:60},{x:660,y:320,w:60,h:60},{x:420,y:90,w:120,h:55}],
+    eggs: [{x:75,y:75,label:"Coroa"},{x:845,y:75,label:"Cetro"},{x:75,y:395,label:"Cálice"},{x:845,y:395,label:"Trono"}]
+  }
+];
+
+var players = [];
+var keys = {};
+var padDir = [{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0}];
+var activePlayer = null;
+var roomRank = [0,0,0,0,0];
+var finishOrder = [];
+var tick = 0;
+
+function initGame() {
+  activePlayer = null;
+  roomRank = [0,0,0,0,0];
+  finishOrder = [];
+  document.getElementById("qModal").style.display = "none";
+  document.getElementById("vModal").style.display = "none";
+
+  players = [
+    { id:0, name:"P1 Guerreiro", color:"#e63946", keys:"W A S D", up:"w", down:"s", left:"a", right:"d", x:80, y:230, room:0, score:0, done:false, usedEggs:[[],[],[],[],[]] },
+    { id:1, name:"P2 Maga", color:"#3a86ff", keys:"Setas", up:"arrowup", down:"arrowdown", left:"arrowleft", right:"arrowright", x:130, y:230, room:0, score:0, done:false, usedEggs:[[],[],[],[],[]] },
+    { id:2, name:"P3 Arqueiro", color:"#2a9d8f", keys:"I J K L", up:"i", down:"k", left:"j", right:"l", x:80, y:300, room:0, score:0, done:false, usedEggs:[[],[],[],[],[]] },
+    { id:3, name:"P4 Ladino", color:"#9b5de5", keys:"T F G H", up:"t", down:"g", left:"f", right:"h", x:130, y:300, room:0, score:0, done:false, usedEggs:[[],[],[],[],[]] }
+  ];
+  buildPads();
+  updateHUD();
+}
+
+function buildPads() {
+  var html = "";
+  for (var i = 0; i < 4; i++) {
+    var p = players[i];
+    html += '<div class="pad-box" style="border-top:4px solid ' + p.color + '">';
+    html += '<div style="font-size:12px;font-weight:bold;">' + p.name + ' (' + p.keys + ')</div>';
+    html += '<div class="pad-grid">';
+    html += '<div></div><button class="pad-btn" onmousedown="setPad(' + i + ',0,-1)" onmouseup="setPad(' + i + ',0,0)" ontouchstart="setPad(' + i + ',0,-1);return false;" ontouchend="setPad(' + i + ',0,0)">▲</button><div></div>';
+    html += '<button class="pad-btn" onmousedown="setPad(' + i + ',-1,0)" onmouseup="setPad(' + i + ',0,0)" ontouchstart="setPad(' + i + ',-1,0);return false;" ontouchend="setPad(' + i + ',0,0)">◀</button>';
+    html += '<button class="pad-btn" onmousedown="setPad(' + i + ',0,1)" onmouseup="setPad(' + i + ',0,0)" ontouchstart="setPad(' + i + ',0,1);return false;" ontouchend="setPad(' + i + ',0,0)">▼</button>';
+    html += '<button class="pad-btn" onmousedown="setPad(' + i + ',1,0)" onmouseup="setPad(' + i + ',0,0)" ontouchstart="setPad(' + i + ',1,0);return false;" ontouchend="setPad(' + i + ',0,0)">▶</button>';
+    html += '</div></div>';
+  }
+  document.getElementById("pads").innerHTML = html;
+}
+
+function setPad(idx, dx, dy) {
+  padDir[idx] = {x: dx, y: dy};
+}
+
+function updateHUD() {
+  var html = "";
+  for (var i = 0; i < 4; i++) {
+    var p = players[i];
+    var status = p.done ? "🏁 Terminou!" : "🚪 Sala " + (p.room + 1) + "/5 (" + rooms[p.room].name + ")";
+    html += '<div class="card" style="border-left:5px solid ' + p.color + '">';
+    html += '<div><strong>' + p.name + '</strong> — 🏆 ' + p.score + ' pts</div>';
+    html += '<div style="color:#ffd166;margin-top:3px;">' + status + '</div>';
+    html += '</div>';
+  }
+  document.getElementById("hud").innerHTML = html;
+}
+
+window.addEventListener("keydown", function(e) {
+  var k = e.key.toLowerCase();
+  if (k === "arrowup" || k === "arrowdown" || k === "arrowleft" || k === "arrowright" || k === " ") {
+    e.preventDefault();
+  }
+  keys[k] = true;
+});
+
+window.addEventListener("keyup", function(e) {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function hitRect(cx, cy, r, rx, ry, rw, rh) {
+  var testX = cx;
+  var testY = cy;
+  if (cx < rx) testX = rx; else if (cx > rx + rw) testX = rx + rw;
+  if (cy < ry) testY = ry; else if (cy > ry + rh) testY = ry + rh;
+  var distX = cx - testX;
+  var distY = cy - testY;
+  return (distX * distX + distY * distY) <= (r * r);
+}
+
+function update() {
+  tick++;
+  if (activePlayer !== null) return;
+
+  for (var i = 0; i < 4; i++) {
+    var p = players[i];
+    if (p.done) continue;
+
+    var dx = padDir[i].x;
+    var dy = padDir[i].y;
+
+    if (keys[p.up]) dy -= 1;
+    if (keys[p.down]) dy += 1;
+    if (keys[p.left]) dx -= 1;
+    if (keys[p.right]) dx += 1;
+
+    if (dx !== 0 || dy !== 0) {
+      var len = Math.sqrt(dx * dx + dy * dy);
+      dx = (dx / len) * 3.5;
+      dy = (dy / len) * 3.5;
+
+      var r = rooms[p.room];
+      var nx = Math.max(45, Math.min(915, p.x + dx));
+      var blockedX = false;
+      for (var w = 0; w < r.walls.length; w++) {
+        var obs = r.walls[w];
+        if (hitRect(nx, p.y, 15, obs.x, obs.y, obs.w, obs.h)) blockedX = true;
+      }
+      if (!blockedX) p.x = nx;
+
+      var ny = Math.max(55, Math.min(455, p.y + dy));
+      var blockedY = false;
+      for (var w2 = 0; w2 < r.walls.length; w2++) {
+        var obs2 = r.walls[w2];
+        if (hitRect(p.x, ny, 15, obs2.x, obs2.y, obs2.w, obs2.h)) blockedY = true;
+      }
+      if (!blockedY) p.y = ny;
+
+      for (var e = 0; e < r.eggs.length; e++) {
+        var egg = r.eggs[e];
+        if (hitRect(p.x, p.y, 18, egg.x, egg.y, 38, 32)) {
+          openQuestion(p, egg);
+          return;
+        }
+      }
+    }
+  }
+}
+
+function openQuestion(player, egg) {
+  keys = {};
+  padDir = [{x:0,y:0},{x:0,y:0},{x:0,y:0},{x:0,y:0}];
+  activePlayer = player;
+
+  var rIdx = player.room;
+  var qObj = questions[rIdx];
+  var bonuses = [50, 30, 15, 0];
+  var bonus = bonuses[roomRank[rIdx]] || 0;
+
+  document.getElementById("qTitle").textContent = "🥚 EASTER EGG (" + egg.label + ") ENCONTRADO!";
+  document.getElementById("qSub").textContent = player.name + " na Sala " + (rIdx + 1) + " — Vale 100 pts + " + bonus + " pts de rapidez!";
+  document.getElementById("qText").textContent = qObj.q;
+
+  var optsDiv = document.getElementById("qOpts");
+  optsDiv.innerHTML = "";
+  for (var i = 0; i < 4; i++) {
+    (function(idx) {
+      var btn = document.createElement("button");
+      btn.className = "opt-btn";
+      btn.textContent = ["A", "B", "C", "D"][idx] + ") " + qObj.opts[idx];
+      btn.onclick = function() {
+        submitAnswer(idx === qObj.ans, bonus);
+      };
+      optsDiv.appendChild(btn);
+    })(i);
+  }
+  document.getElementById("qModal").style.display = "flex";
+}
+
+function submitAnswer(correct, bonus) {
+  var p = activePlayer;
+  if (correct) {
+    p.score += (100 + bonus);
+  }
+  roomRank[p.room]++;
+  p.room++;
+
+  if (p.room >= 5) {
+    p.done = true;
+    var finishBonuses = [100, 60, 30, 0];
+    p.score += (finishBonuses[finishOrder.length] || 0);
+    finishOrder.push(p);
+  } else {
+    p.x = [80, 130, 80, 130][p.id];
+    p.y = [230, 230, 300, 300][p.id];
+  }
+
+  activePlayer = null;
+  document.getElementById("qModal").style.display = "none";
+  updateHUD();
+
+  if (finishOrder.length >= 4) {
+    showPodium();
+  }
+}
+
+function showPodium() {
+  var sorted = players.slice().sort(function(a, b) { return b.score - a.score; });
+  var medals = ["🥇 1º Lugar", "🥈 2º Lugar", "🥉 3º Lugar", "🎖️ 4º Lugar"];
+  var html = "";
+  for (var i = 0; i < sorted.length; i++) {
+    html += '<div style="margin:8px 0;padding:8px;background:#fff8e7;border:1px solid #8c5a2b;border-radius:6px;">';
+    html += medals[i] + ": " + sorted[i].name + " — " + sorted[i].score + " pts</div>";
+  }
+  document.getElementById("podium").innerHTML = html;
+  document.getElementById("vModal").style.display = "flex";
+}
+
+function draw() {
+  var leadRoom = 0;
+  for (var i = 0; i < 4; i++) {
+    if (!players[i].done && players[i].room > leadRoom) leadRoom = players[i].room;
+  }
+  var r = rooms[leadRoom];
+
+  ctx.fillStyle = r.floor;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Paredes externas
+  ctx.fillStyle = "#1a1410";
+  ctx.fillRect(0, 0, 960, 38);
+  ctx.fillRect(0, 472, 960, 28);
+  ctx.fillRect(0, 0, 28, 500);
+  ctx.fillRect(932, 0, 28, 500);
+
+  // Tapete central
+  ctx.fillStyle = r.carpet;
+  ctx.fillRect(330, 165, 300, 170);
+  ctx.strokeStyle = "#ffd166";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(334, 169, 292, 162);
+
+  // Obstáculos
+  for (var w = 0; w < r.walls.length; w++) {
+    var obs = r.walls[w];
+    ctx.fillStyle = "rgba(0,0,0,0.4)";
+    ctx.fillRect(obs.x + 5, obs.y + 6, obs.w, obs.h);
+    ctx.fillStyle = "#6e5a47";
+    ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
+    ctx.strokeStyle = "#2b1d12";
+    ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
+  }
+
+  // Easter Eggs camuflados com brilho pulsante
+  var glow = 0.5 + 0.5 * Math.sin(tick * 0.12);
+  for (var e = 0; e < r.eggs.length; e++) {
+    var egg = r.eggs[e];
+    ctx.fillStyle = "#593a1e";
+    ctx.fillRect(egg.x, egg.y, 38, 32);
+    ctx.strokeStyle = "rgba(255, 209, 102, " + (0.35 + glow * 0.65) + ")";
+    ctx.lineWidth = 2.5;
+    ctx.strokeRect(egg.x, egg.y, 38, 32);
+    ctx.fillStyle = "#ffd166";
+    ctx.font = "bold 10px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText(egg.label, egg.x + 19, egg.y - 4);
+  }
+
+  // Desenha os 4 jogadores
+  for (var pIdx = 0; pIdx < 4; pIdx++) {
+    var p = players[pIdx];
+    if (p.done) continue;
+
+    ctx.fillStyle = "rgba(0,0,0,0.45)";
+    ctx.beginPath();
+    ctx.arc(p.x, p.y + 10, 13, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    ctx.fillStyle = "#fff";
+    ctx.font = "bold 11px Arial";
+    ctx.textAlign = "center";
+    ctx.fillText("P" + (p.id + 1) + " [S" + (p.room + 1) + "]", p.x, p.y - 20);
+  }
+}
+
+function loop() {
+  update();
+  draw();
+  window.requestAnimationFrame(loop);
+}
+
+// Editor de perguntas
+document.getElementById("btnEdit").onclick = function() {
+  var html = "";
+  for (var i = 0; i < 5; i++) {
+    var q = questions[i];
+    html += '<div class="editor-row">';
+    html += '<strong>Sala ' + (i + 1) + ' (' + rooms[i].name + ')</strong>';
+    html += '<input id="eq' + i + '" value="' + q.q.replace(/"/g, "&quot;") + '">';
+    html += '<input id="eo' + i + '_0" value="' + q.opts[0].replace(/"/g, "&quot;") + '">';
+    html += '<input id="eo' + i + '_1" value="' + q.opts[1].replace(/"/g, "&quot;") + '">';
+    html += '<input id="eo' + i + '_2" value="' + q.opts[2].replace(/"/g, "&quot;") + '">';
+    html += '<input id="eo' + i + '_3" value="' + q.opts[3].replace(/"/g, "&quot;") + '">';
+    html += '<select id="ea' + i + '">';
+    html += '<option value="0"' + (q.ans===0?' selected':'') + '>Correta: A</option>';
+    html += '<option value="1"' + (q.ans===1?' selected':'') + '>Correta: B</option>';
+    html += '<option value="2"' + (q.ans===2?' selected':'') + '>Correta: C</option>';
+    html += '<option value="3"' + (q.ans===3?' selected':'') + '>Correta: D</option>';
+    html += '</select></div>';
+  }
+  document.getElementById("eList").innerHTML = html;
+  document.getElementById("eModal").style.display = "flex";
+};
+
+document.getElementById("btnCloseE").onclick = function() {
+  document.getElementById("eModal").style.display = "none";
+};
+
+document.getElementById("btnSaveQ").onclick = function() {
+  for (var i = 0; i < 5; i++) {
+    questions[i] = {
+      q: document.getElementById("eq" + i).value,
+      opts: [
+        document.getElementById("eo" + i + "_0").value,
+        document.getElementById("eo" + i + "_1").value,
+        document.getElementById("eo" + i + "_2").value,
+        document.getElementById("eo" + i + "_3").value
+      ],
+      ans: parseInt(document.getElementById("ea" + i).value, 10)
+    };
+  }
+  document.getElementById("eModal").style.display = "none";
+  initGame();
+};
+
+document.getElementById("btnReset").onclick = initGame;
+document.getElementById("btnPlayAgain").onclick = initGame;
+
+initGame();
+loop();
+</script>
+</body>
+</html>
