@@ -188,9 +188,9 @@ var ctx = canvas.getContext("2d");
 var questions = [
   { q: "Questão 12: A quem Lucas dedicou tanto o seu Evangelho quanto o livro de Atos?", opts: ["Timóteo", "Filemom", "Teófilo", "Tito"], ans: 2 },
   { q: "Questão 13: Qual é o tema central da Epístola aos Hebreus?", opts: ["A supremacia de Cristo", "A volta de Jesus", "Os dons espirituais", "A organização da igreja"], ans: 0 },
-  { q: 'Questão 31: Complete (Gl 5:22): "Mas o fruto do Espírito é: amor, gozo, paz, longanimidade, benignidade, bondade, fé..."', opts: ["mansidão, temperança", "humildade, justiça", "paciência, domínio", "piedade, verdade"], ans: 0 },
-  { q: 'Questão 32: Complete (Ef 2:8): "Porque pela graça sois salvos, por meio da fé; e isto não vem de vós, é..."', opts: ["obra de Cristo", "dom de Deus", "favor imerecido", "promessa eterna"], ans: 1 },
-  { q: 'Questão 33: Complete (1 Co 13:13): "Agora, pois, permanecem a fé, a esperança e o amor, estes três; mas o maior destes é..."', opts: ["a fé", "o amor", "a esperança", "todos são iguais"], ans: 1 }
+  { q: `Questão 31: Complete (Gl 5:22): "Mas o fruto do Espírito é: amor, gozo, paz, longanimidade, benignidade, bondade, fé..."`, opts: ["mansidão, temperança", "humildade, justiça", "paciência, domínio", "piedade, verdade"], ans: 0 },
+  { q: `Questão 32: Complete (Ef 2:8): "Porque pela graça sois salvos, por meio da fé; e isto não vem de vós, é..."`, opts: ["obra de Cristo", "dom de Deus", "favor imerecido", "promessa eterna"], ans: 1 },
+  { q: `Questão 33: Complete (1 Co 13:13): "Agora, pois, permanecem a fé, a esperança e o amor, estes três; mas o maior destes é..."`, opts: ["a fé", "o amor", "a esperança", "todos são iguais"], ans: 1 }
 ];
 
 var rooms = [
@@ -390,9 +390,15 @@ function openQuestion(player, egg) {
 
 function submitAnswer(correct, bonus) {
   var p = activePlayer;
-  if (correct) {
-    p.score += (100 + bonus);
+  if (!correct) {
+    // Resposta errada: não pontua, não avança e mantém a pergunta aberta.
+    document.getElementById("qSub").textContent =
+      "❌ Resposta incorreta! Tente novamente. Você só passa com a resposta certa.";
+    return;
   }
+
+  // Somente a resposta correta libera a próxima sala.
+  p.score += (100 + bonus);
   roomRank[p.room]++;
   p.room++;
 
@@ -504,7 +510,7 @@ function draw() {
     ctx.fillStyle = "#fff";
     ctx.font = "bold 11px Arial";
     ctx.textAlign = "center";
-    ctx.fillText("P" + (p.id + 1) + " [S" + (p.room + 1) + "]", p.x, p.y - 20);
+    ctx.fillText((p.nick || ("P" + (p.id + 1))) + " [S" + (p.room + 1) + "]", p.x, p.y - 20);
   }
 }
 
@@ -576,13 +582,13 @@ var remoteMode = new URLSearchParams(location.search).has('join');
 var remotePeer = null, remoteConnections = [], remoteDirections = [null,null,null,null];
 var mobilePlayer = -1, remoteActive = false;
 function makeControllerPage(peerId) {
-  document.body.innerHTML = `<div style="background:#120e0c;color:#f4ebd9;min-height:100vh;font-family:Arial;text-align:center;padding:18px;box-sizing:border-box"><h2>🎮 Seu controle e sua sala</h2><div id="mobileStatus">Conectando à partida</div><div id="playerPick" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-width:360px;margin:15px auto">${[1,2,3,4].map(n=>`<button style="padding:18px;font-size:18px" onclick="choosePlayer(${n-1})">P${n}</button>`).join('')}</div><div id="myRoom" style="display:none"><h3 id="roomName">Sua sala</h3><canvas id="roomView" width="360" height="190" style="width:100%;max-width:360px;border:3px solid #8c5a2b;border-radius:8px"></canvas><p id="roomInfo"></p><div id="mobilePad" style="max-width:240px;margin:20px auto;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(3,70px);gap:5px"><div></div><button data-dir="0,-1">▲</button><div></div><button data-dir="-1,0">◀</button><button data-dir="0,0">●</button><button data-dir="1,0">▶</button><div></div><button data-dir="0,1">▼</button><div></div></div></div></div>`;
-  window.choosePlayer = function(n){mobilePlayer=n; if(!outgoing){document.getElementById('mobileStatus').textContent='Conexão indisponível';return;} outgoing.send({type:'claim',player:n});};
+  document.body.innerHTML = `<div style="background:#120e0c;color:#f4ebd9;min-height:100vh;font-family:Arial;text-align:center;padding:18px;box-sizing:border-box"><h2>🎮 Seu controle e sua sala</h2><div id="mobileStatus">Conectando à partida</div><section id="joinForm" style="max-width:420px;margin:18px auto;padding:16px;background:#241b16;border:2px solid #8c5a2b;border-radius:10px"><label for="playerNick" style="display:block;margin-bottom:8px">Digite seu nick:</label><input id="playerNick" maxlength="18" autocomplete="nickname" placeholder="Seu apelido" style="box-sizing:border-box;width:100%;padding:12px;border-radius:6px;margin-bottom:12px"><div style="text-align:left;background:#f5e6c8;color:#2b1b0e;padding:12px;border-radius:6px;font-size:13px;max-height:150px;overflow:auto"><strong>Privacidade e LGPD</strong><p>Para participar, seu nick será enviado ao computador que criou a partida e usado apenas para identificar você durante esta sessão do jogo. Não pedimos nome completo, e-mail ou senha. O nick não deve conter dados pessoais. Ao fechar a página, a conexão é encerrada. Esta versão não salva o nick em uma conta nem o utiliza para publicidade.</p><p>Você pode sair a qualquer momento fechando esta página. Para dúvidas sobre privacidade, fale com a pessoa que compartilhou o convite do jogo.</p></div><label style="display:flex;gap:8px;align-items:flex-start;text-align:left;margin:12px 0;font-size:13px"><input id="lgpdAccept" type="checkbox" style="margin-top:2px"> Li o aviso de privacidade e concordo com o uso do meu nick para esta partida.</label><div id="joinError" style="color:#ffd166;font-size:13px;margin-bottom:8px"></div><div id="playerPick" style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px">${[1,2,3,4].map(n=>`<button style="padding:18px;font-size:18px" onclick="choosePlayer(${n-1})">Entrar como P${n}</button>`).join('')}</div></section><div id="myRoom" style="display:none"><h3 id="roomName">Sua sala</h3><canvas id="roomView" width="360" height="190" style="width:100%;max-width:360px;border:3px solid #8c5a2b;border-radius:8px"></canvas><p id="roomInfo"></p><div id="mobilePad" style="max-width:240px;margin:20px auto;grid-template-columns:repeat(3,70px);grid-template-rows:repeat(3,70px);gap:5px"><div></div><button data-dir="0,-1">▲</button><div></div><button data-dir="-1,0">◀</button><button data-dir="0,0">●</button><button data-dir="1,0">▶</button><div></div><button data-dir="0,1">▼</button><div></div></div></div></div>`;
+  window.choosePlayer = function(n){var nick=document.getElementById('playerNick').value.trim();var ok=document.getElementById('lgpdAccept').checked;var err=document.getElementById('joinError');if(!nick){err.textContent='Digite um nick para continuar.';return;}if(!ok){err.textContent='Marque a caixa de privacidade para continuar.';return;}mobilePlayer=n;if(!outgoing||!outgoing.open){document.getElementById('mobileStatus').textContent='Conexão indisponível';return;}err.textContent='';outgoing.send({type:'claim',player:n,nick:nick.slice(0,18),privacyAccepted:true});};
   var controllerPeer=new Peer(); controllerPeer.on('error',e=>document.getElementById('mobileStatus').textContent='Erro: '+e.message);
   var outgoing=controllerPeer.connect(peerId,{reliable:true});
   outgoing.on('open',()=>{document.getElementById('mobileStatus').textContent='Conectado! Escolha seu jogador.';});
   outgoing.on('data',msg=>{
-    if(msg.type==='accepted'){document.getElementById('playerPick').style.display='none';document.getElementById('myRoom').style.display='block';document.getElementById('mobileStatus').textContent='Você controla P'+(msg.player+1);}
+    if(msg.type==='accepted'){document.getElementById('joinForm').style.display='none';document.getElementById('myRoom').style.display='block';document.getElementById('mobileStatus').textContent='Olá, '+(msg.nick||'jogador')+'! Você controla P'+(msg.player+1);}
     if(msg.type==='busy'){document.getElementById('mobileStatus').textContent='Esse jogador já está conectado. Escolha outro.';}
     if(msg.type==='state' && msg.player===mobilePlayer){renderMyRoom(msg);}
   });
@@ -608,7 +614,7 @@ if(remoteMode){
     if(remotePeer)return; remotePeer=new Peer();
     document.getElementById('networkStatus').textContent='Criando partida...';
     remotePeer.on('open',id=>{var link=location.href.split('?')[0]+'?join='+encodeURIComponent(id);document.getElementById('networkStatus').innerHTML='Partida criada! Compartilhe este link:<br><input style="width:90%" value="'+link+'" readonly onclick="this.select()">';if(window.QRCode)new QRCode(document.getElementById('qr'),{text:link,width:180,height:180});});
-    remotePeer.on('connection',c=>{c.on('data',msg=>{if(msg.type==='claim'){let idx=msg.player;if(remoteConnections[idx]&&remoteConnections[idx].open){c.send({type:'busy'});return;}remoteConnections[idx]=c;c.send({type:'accepted',player:idx});}else if(msg.type==='move'){let idx=msg.player;if(idx>=0&&idx<4)padDir[idx]={x:msg.dx,y:msg.dy};}});c.on('close',()=>{remoteConnections.forEach((x,i)=>{if(x===c){remoteConnections[i]=null;padDir[i]={x:0,y:0};}});});});
+    remotePeer.on('connection',c=>{c.on('data',msg=>{if(msg.type==='claim'){let idx=msg.player;if(!msg.privacyAccepted||!msg.nick||idx<0||idx>3){c.send({type:'busy'});return;}if(remoteConnections[idx]&&remoteConnections[idx].open){c.send({type:'busy'});return;}remoteConnections[idx]=c;players[idx].nick=String(msg.nick).slice(0,18);c.send({type:'accepted',player:idx,nick:players[idx].nick});}else if(msg.type==='move'){let idx=msg.player;if(idx>=0&&idx<4)padDir[idx]={x:msg.dx,y:msg.dy};}});c.on('close',()=>{remoteConnections.forEach((x,i)=>{if(x===c){remoteConnections[i]=null;padDir[i]={x:0,y:0};}});});});
     remotePeer.on('error',e=>document.getElementById('networkStatus').textContent='Erro na conexão: '+e.message);
   };
   initGame();loop();
